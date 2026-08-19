@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Listings | Waste Exchange</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2257%22%20fill%3D%22none%22%20stroke%3D%22%23B9C2B7%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%221.4%206%22%20opacity%3D%220.65%22/%3E%20%3Cpath%20d%3D%22M65.61%2C14.34%20A46%2C46%200%200%2C1%20102.34%2C77.97%20L82.09%2C69.38%20A24%2C24%200%200%2C0%2062.92%2C36.18%20Z%22%20fill%3D%22%237FA271%22/%3E%20%3Cpath%20d%3D%22M96.74%2C87.68%20A46%2C46%200%200%2C1%2023.26%2C87.68%20L40.83%2C74.44%20A24%2C24%200%200%2C0%2079.17%2C74.44%20Z%22%20fill%3D%22%23CBA24A%22/%3E%20%3Cpath%20d%3D%22M17.66%2C77.97%20A46%2C46%200%200%2C1%2054.39%2C14.34%20L57.08%2C36.18%20A24%2C24%200%200%2C0%2037.91%2C69.38%20Z%22%20fill%3D%22%234F8FBF%22/%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%229%22%20fill%3D%22%2316211B%22/%3E%20%3Crect%20x%3D%2251%22%20y%3D%22108%22%20width%3D%2218%22%20height%3D%229%22%20rx%3D%222.5%22%20fill%3D%22%23CBA24A%22%20transform%3D%22rotate%28-4%2060%20112.5%29%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="bar">
+    <a class="wordmark" href="index.html"><span class="logo-mark"></span>WASTE <span>//</span> EXCHANGE</a>
+    <nav class="site-nav">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="marketplace.html">Marketplace</a>
+      <a href="rewards.html">Rewards</a>
+      <a href="my-listings.html" class="active">My Listings</a>
+      <a href="contact.html">Contact</a>
+      <span id="nav-auth" style="display:contents"></span>
+    </nav>
+  </div>
+</header>
+
+<div class="container page-title">
+  <div class="eyebrow">Your account</div>
+  <h1>My Listings</h1>
+  <p>Everything you've put up for exchange.</p>
+</div>
+
+<section class="container section" style="padding-top:20px">
+  <div class="grid listing-grid" id="listings">
+    <div class="panel"><h3>Loading…</h3></div>
+  </div>
+  <div style="margin-top:32px">
+    <a href="add-waste.html" class="btn btn-primary">+ Add New Listing</a>
+  </div>
+</section>
+
+<footer class="site-footer">Innovathon Project · Local Waste Exchange Marketplace ♻️</footer>
+
+<script src="assets/app.js"></script>
+<script>
+const listingsEl = document.getElementById("listings");
+
+function renderListing(x) {
+  const cls = (x.category || "").toLowerCase().replace(/[^a-z]+/g, "");
+  return `<div class="ticket" style="--stub-color:var(--m-${escapeHtml(cls)});">
+    <span class="tag tag-${escapeHtml(cls)}">${escapeHtml(x.category)}</span>
+    <h3>${escapeHtml(x.title)}</h3>
+    <div class="meta">Qty: <b>${escapeHtml(x.quantity + " " + x.unit)}</b></div>
+    <div class="meta">Location: <b>${escapeHtml(x.location)}</b></div>
+    <div class="meta">Price: <b>₹${escapeHtml(x.price)}</b></div>
+    <span class="status">${escapeHtml(x.status)}</span>
+    <a class="btn" style="margin-top:16px;width:100%" href="#" onclick="removeListing(${x.id}); return false;">Remove</a>
+  </div>`;
+}
+
+async function loadListings() {
+  try {
+    const data = await apiGet("my-listings.php");
+    if (!data.listings.length) {
+      listingsEl.innerHTML = `<div class="panel"><h3>No listings yet</h3><p>Add your first recyclable item.</p></div>`;
+    } else {
+      listingsEl.innerHTML = data.listings.map(renderListing).join("");
+    }
+  } catch (e) {
+    listingsEl.innerHTML = `<div class="panel"><h3>Couldn't load listings</h3><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+async function removeListing(id) {
+  if (!confirm("Remove this listing?")) return;
+  try {
+    await apiPost("my-listings.php", { id });
+    loadListings();
+  } catch (e) {
+    alert(e.message);
+  }
+}
+window.removeListing = removeListing;
+
+(async () => {
+  const me = await requireAuth();
+  if (!me) return;
+  loadListings();
+})();
+</script>
+</body>
+</html>

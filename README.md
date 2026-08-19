@@ -1,147 +1,49 @@
-# 👋 Hi, I'm Suresh Karra
+# Local Waste Exchange Marketplace
 
-### 🚀 Aspiring Developer | 3rd B.Tech Student | Technology Enthusiast
+Waste listing/discovery marketplace. **Authentication is the only PHP that
+renders a page** (`login.php`, `register.php`, `logout.php`); every other
+page is plain `.html`. The dynamic pages (dashboard, marketplace, listings,
+requests, rewards) are static HTML that call a small JSON API under `/api/`
+using `fetch()`, and that API checks the same PHP session set at login.
 
-🎓 **3rd B.Tech Student** at **Loyola Degree College, Vijayawada**
-💻 Passionate about **Software Development, Web Development & Emerging Technologies**
-🌱 Currently learning, building projects, and improving my problem-solving skills.
+## How the pieces fit together
 
----
+- `login.php` / `register.php` — real server-side auth: prepared
+  statements, `password_hash`/`password_verify`, PHP session. On success
+  they redirect to `dashboard.html`.
+- `logout.php` — destroys the session, redirects to `login.php`.
+- `config.php` — MySQL connection, shared by the auth pages and the API.
+- `api/_guard.php` — starts the session and exposes `require_login()`,
+  which any endpoint calls if it needs a logged-in user. Returns JSON
+  (`401`) instead of an HTTP redirect, since it's called by `fetch()`.
+- `api/*.php` — one JSON endpoint per feature (whoami, dashboard,
+  marketplace, add-waste, my-listings, requests, rewards). Same queries
+  and validation as before, just returning JSON instead of rendering HTML.
+- `*.html` — static pages. Each includes `assets/app.js`, which:
+  - fills the nav's login/logout state via `api/whoami.php`
+  - on pages that require login (dashboard, add-waste, my-listings,
+    requests, rewards), calls `requireAuth()` first and bounces guests to
+    `login.php` if there's no active session — the client-side equivalent
+    of the old `auth_check.php`.
+  - talks to the JSON API with `apiGet()` / `apiPost()` and renders the
+    result into the page.
 
-## 👨‍💻 About Me
+Because the HTML pages and the PHP/API live on the same origin, the
+browser sends the PHP session cookie automatically with every `fetch()` —
+no tokens or extra setup needed.
 
-I'm **Suresh Karra**, a 3rd-year B.Tech student from Vijayawada with a strong interest in software development.
+## Run with XAMPP
 
-I enjoy learning new technologies, developing applications, solving programming problems, and turning ideas into useful projects.
+1. Copy this folder to `C:/xampp/htdocs/wasteproj`.
+2. Start Apache and MySQL.
+3. In phpMyAdmin, import `database.sql`.
+4. Visit `http://localhost/wasteproj/register.php`, create an account —
+   you'll land on `dashboard.html`.
+5. `index.html`, `marketplace.html`, etc. can also be opened directly, but
+   they still need to be served by Apache (not opened as `file://`) so the
+   `fetch()` calls to `api/*.php` work.
 
-* 🔭 Currently working on improving my **development skills**
-* 🌱 Learning **Web Development, Java, Python, Flutter & Django**
-* 💡 Interested in **Software Development and AI**
-* 🧠 Improving my **Data Structures & Problem-Solving** skills
-* 🚀 Goal: Become a **skilled professional developer**
-* 📍 Vijayawada, Andhra Pradesh, India
+If your MySQL root user has a password, update `$pass` in `config.php`.
 
----
-
-## 🛠️ Tech Stack
-
-### 💻 Programming Languages
-
-
-
-\
-
-### 🌐 Web Development
-
-
-
-\
-
-### 📱 App Development
-
-### 🗄️ Database
-
-### 🔧 Tools
-
-
-\
-
----
-
-## 🚀 Projects
-
-### 🌱 Smart Carbon Footprint Tracker
-
-A web-based application designed to help users understand and reduce their carbon footprint through tracking and awareness.
-
-**Technologies:** HTML, CSS, JavaScript, Python/Django
-
-### ♻️ Local Waste Exchange Marketplace
-
-A platform concept that connects people who have recyclable or reusable waste with individuals or organizations that can reuse it.
-
-**Technologies:** HTML, CSS, JavaScript, Django, MySQL
-
-### 📱 Flutter Applications
-
-Developing and experimenting with Flutter applications to improve my mobile and UI development skills.
-
-**Technologies:** Flutter, Dart
-
----
-
-## 📚 Currently Learning
-
-```text
-🌐 Web Development
-☕ Advanced Java
-🐍 Python & Django
-📱 Flutter & Dart
-🗄️ SQL & Database Management
-🧩 Data Structures & Algorithms
-🤖 Artificial Intelligence & Generative AI
-🔐 Cybersecurity Fundamentals
-```
-
----
-
-## 🎯 My Goals
-
-* 🚀 Become a professional **Software Developer**
-* 💻 Build real-world applications
-* 🧠 Strengthen Data Structures & Algorithms
-* 🌐 Become a strong Full-Stack Developer
-* 🤖 Explore Artificial Intelligence and Generative AI
-* 🌍 Contribute to Open Source projects
-* 📈 Continuously learn and grow as a developer
-
----
-
-## 📊 GitHub Stats
-
-<p align="center">
-  <img src="https://github-readme-stats.vercel.app/api?username=SureshKarra&show_icons=true&theme=tokyonight&hide_border=true" height="180"/>
-  <img src="https://github-readme-stats.vercel.app/api/top-langs/?username=SureshKarra&layout=compact&theme=tokyonight&hide_border=true" height="180"/>
-</p>
-
----
-
-## 🔥 Contribution Streak
-
-<p align="center">
-  <img src="https://streak-stats.demolab.com?user=SureshKarra&theme=tokyonight&hide_border=true" />
-</p>
-
----
-
-## 🐍 My Contribution Graph
-
-<p align="center">
-  <img src="https://raw.githubusercontent.com/platane/snk/output/github-contribution-grid-snake.svg" />
-</p>
-
----
-
-## 🤝 Let's Connect
-
-I'm always interested in learning, collaborating, building projects, and connecting with other developers.
-
-📧 **Email:** Add your email here
-💼 **LinkedIn:** Add your LinkedIn profile here
-🐙 **GitHub:** [@SureshKarra](https://github.com/SureshKarra)
-
----
-
-## 💭 Developer Quote
-
-> **"The best way to learn programming is to build something."**
-
----
-
-<h3 align="center">
-  🚀 Keep Learning • Keep Building • Keep Growing 🚀
-</h3>
-
-<h4 align="center">
-  Thanks for visiting my profile! ⭐
-</h4>
+> GitHub Pages cannot run PHP. Use PHP hosting for the live full-stack
+> version; GitHub can still host the source repository.

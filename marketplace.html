@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Marketplace | Waste Exchange</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20120%20120%22%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%2257%22%20fill%3D%22none%22%20stroke%3D%22%23B9C2B7%22%20stroke-width%3D%221.4%22%20stroke-dasharray%3D%221.4%206%22%20opacity%3D%220.65%22/%3E%20%3Cpath%20d%3D%22M65.61%2C14.34%20A46%2C46%200%200%2C1%20102.34%2C77.97%20L82.09%2C69.38%20A24%2C24%200%200%2C0%2062.92%2C36.18%20Z%22%20fill%3D%22%237FA271%22/%3E%20%3Cpath%20d%3D%22M96.74%2C87.68%20A46%2C46%200%200%2C1%2023.26%2C87.68%20L40.83%2C74.44%20A24%2C24%200%200%2C0%2079.17%2C74.44%20Z%22%20fill%3D%22%23CBA24A%22/%3E%20%3Cpath%20d%3D%22M17.66%2C77.97%20A46%2C46%200%200%2C1%2054.39%2C14.34%20L57.08%2C36.18%20A24%2C24%200%200%2C0%2037.91%2C69.38%20Z%22%20fill%3D%22%234F8FBF%22/%3E%20%3Ccircle%20cx%3D%2260%22%20cy%3D%2260%22%20r%3D%229%22%20fill%3D%22%2316211B%22/%3E%20%3Crect%20x%3D%2251%22%20y%3D%22108%22%20width%3D%2218%22%20height%3D%229%22%20rx%3D%222.5%22%20fill%3D%22%23CBA24A%22%20transform%3D%22rotate%28-4%2060%20112.5%29%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="bar">
+    <a class="wordmark" href="index.html"><span class="logo-mark"></span>WASTE <span>//</span> EXCHANGE</a>
+    <nav class="site-nav">
+      <a href="index.html">Home</a>
+      <a href="about.html">About</a>
+      <a href="marketplace.html" class="active">Marketplace</a>
+      <a href="rewards.html">Rewards</a>
+      <a href="contact.html">Contact</a>
+      <span id="nav-auth" style="display:contents"></span>
+    </nav>
+  </div>
+</header>
+
+<div class="container page-title">
+  <div class="eyebrow">Live listings</div>
+  <h1>Waste Marketplace</h1>
+  <p>Exchange recyclable waste responsibly.</p>
+</div>
+
+<section class="container section" style="padding-top:20px">
+  <form class="toolbar" id="filter-form">
+    <input name="q" id="q" placeholder="Search material or location">
+    <select name="category" id="category">
+      <option value="">All categories</option>
+      <option>Plastic</option>
+      <option>E-Waste</option>
+      <option>Paper</option>
+      <option>Metal</option>
+      <option>Glass</option>
+      <option>Organic</option>
+      <option>Textile</option>
+      <option>Rubber</option>
+    </select>
+    <button class="btn btn-primary" type="submit">Search</button>
+  </form>
+
+  <div id="notice" class="notice" style="display:none;"></div>
+
+  <div class="grid market-grid" id="listings">
+    <div class="panel"><h3>Loading…</h3></div>
+  </div>
+</section>
+
+<footer class="site-footer">Innovathon Project · Local Waste Exchange Marketplace ♻️</footer>
+
+<script src="assets/app.js"></script>
+<script>
+const listingsEl = document.getElementById("listings");
+const noticeEl = document.getElementById("notice");
+const form = document.getElementById("filter-form");
+
+function showNotice(text, isError) {
+  noticeEl.style.display = "block";
+  noticeEl.style.color = isError ? "#C06E8A" : "#5C7E52";
+  noticeEl.textContent = text;
+  setTimeout(() => { noticeEl.style.display = "none"; }, 4000);
+}
+
+async function requestItem(id) {
+  try {
+    await apiPost("marketplace.php", { id });
+    showNotice("Request sent!");
+    loadListings();
+  } catch (e) {
+    showNotice(e.message, true);
+  }
+}
+window.requestItem = requestItem;
+
+function renderListing(x) {
+  const cls = (x.category || "").toLowerCase().replace(/[^a-z]+/g, "");
+  let actionHtml;
+  if (x.is_own) {
+    actionHtml = `<span class="status">Your listing</span>`;
+  } else if (window.__loggedIn) {
+    actionHtml = `<a class="btn btn-primary" href="#" onclick="requestItem(${x.id}); return false;">Request Item</a>`;
+  } else {
+    actionHtml = `<a class="btn" href="login.php">Login to Request</a>`;
+  }
+  return `<div class="ticket" style="--stub-color:var(--m-${escapeHtml(cls)});">
+    <span class="tag tag-${escapeHtml(cls)}">${escapeHtml(x.category)}</span>
+    <h3>${escapeHtml(x.title)}</h3>
+    <div class="meta">Qty: <b>${escapeHtml(x.quantity + " " + x.unit)}</b> · ${escapeHtml(x.location)}</div>
+    <div class="meta">Seller: <b>${escapeHtml(x.name)}</b></div>
+    <div class="meta">Price: <b>₹${escapeHtml(x.price)}</b></div>
+    ${actionHtml}
+  </div>`;
+}
+
+async function loadListings() {
+  const q = document.getElementById("q").value;
+  const category = document.getElementById("category").value;
+  listingsEl.innerHTML = `<div class="panel"><h3>Loading…</h3></div>`;
+  try {
+    const data = await apiGet("marketplace.php", { q, category });
+    window.__loggedIn = data.loggedIn;
+    if (!data.listings.length) {
+      listingsEl.innerHTML = `<div class="panel"><h3>No listings found</h3><p>Try another search.</p></div>`;
+    } else {
+      listingsEl.innerHTML = data.listings.map(renderListing).join("");
+    }
+  } catch (e) {
+    listingsEl.innerHTML = `<div class="panel"><h3>Couldn't load listings</h3><p>${escapeHtml(e.message)}</p></div>`;
+  }
+}
+
+form.addEventListener("submit", (e) => { e.preventDefault(); loadListings(); });
+loadListings();
+</script>
+</body>
+</html>
